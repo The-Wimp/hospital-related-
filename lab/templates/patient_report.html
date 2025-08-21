@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Patient Report</h2>
+<p><b>UHID:</b> {{ patient.uhid }}</p>
+<p><b>Name:</b> {{ patient.name }}</p>
+<p><b>Age:</b> {{ patient.age }}</p>
+<p><b>Gender:</b> {{ patient.gender }}</p>
+
+<h3>Lab Requests</h3>
+{% for req in requests %}
+  <div class="card p-3 mb-2">
+    <p><b>Test:</b> {{ req.test_name }}</p>
+    <p><b>Sample:</b> {{ req.sample_type }}</p>
+    <p><b>Status:</b> {{ req.status }}</p>
+
+    {% if req.status == "Completed" %}
+      {% if req.lab == 'microbiology' %}
+        <div><strong>Findings:</strong><br>{{ (req.findings or '—')|replace('\n','<br>')|safe }}</div>
+        <div><strong>Abnormal/Significant:</strong><br>{{ (req.abnormal_findings or '—')|replace('\n','<br>')|safe }}</div>
+        {% set cur = req.impression or '' %}
+        {% if impression_tail not in cur %}
+          {% if cur %}{% set display = cur + '\n' + impression_tail %}{% else %}{% set display = impression_tail %}{% endif %}
+        {% else %}
+          {% set display = cur %}
+        {% endif %}
+        <div><strong>Impression:</strong><br>{{ display|replace('\n','<br>')|safe }}</div>
+      {% elif req.lab == 'biochemistry' %}
+        {% if req.structured_report %}
+          {% set data = req.structured_report | json_loads %}
+          <div><strong>{{ data.get('section') }}</strong></div>
+          <ul>
+            {% for k,v in data.get('values',{}).items() %}
+              <li>{{ k }}: {{ v or '—' }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% elif req.lab == 'pathology' %}
+        {% if req.structured_report %}
+          {% set data = req.structured_report | json_loads %}
+          {% for k,v in data.get('values',{}).items() %}
+            <div><strong>{{ k }}:</strong><br>{{ (v or '—')|replace('\n','<br>')|safe }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endif %}
+    {% endif %}
+  </div>
+{% else %}
+  <p>No lab reports yet.</p>
+{% endfor %}
+{% endblock %}

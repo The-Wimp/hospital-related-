@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="heading">Admin Dashboard</h2>
+
+<!-- Summary cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card text-white bg-primary p-3">
+      <div>Total Requests</div>
+      <div class="fs-2 fw-bold">{{ total_requests }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-white bg-warning p-3">
+      <div>Pending</div>
+      <div class="fs-2 fw-bold">{{ pending_requests }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-white bg-success p-3">
+      <div>Completed</div>
+      <div class="fs-2 fw-bold">{{ completed_requests }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-white bg-info p-3">
+      <div>Today's Requests</div>
+      <div class="fs-2 fw-bold">{{ todays_requests }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Patient -->
+<div class="card p-3 mb-3">
+  <h5 class="mb-3">Add New Patient</h5>
+  <form method="post">
+    <input type="hidden" name="add_patient" value="1">
+    <div class="row g-2">
+      <div class="col-md-2"><input class="form-control" type="text" name="uhid" placeholder="UHID" required></div>
+      <div class="col-md-3"><input class="form-control" type="text" name="name" placeholder="Name" required></div>
+      <div class="col-md-2"><input class="form-control" type="number" name="age" placeholder="Age" required></div>
+      <div class="col-md-3">
+        <select class="form-select" name="gender" required>
+          <option value="" selected disabled>Gender</option>
+          <option>Male</option><option>Female</option><option>Other</option>
+        </select>
+      </div>
+      <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Add</button></div>
+    </div>
+  </form>
+</div>
+
+<!-- Search Patients -->
+<div class="card p-3 mb-3">
+  <form class="row g-2" method="get" action="{{ url_for('dashboard_admin') }}">
+    <div class="col-md-6">
+      <input class="form-control" type="text" name="q" value="{{ query or '' }}" placeholder="Search by UHID or Name">
+    </div>
+    <div class="col-md-2"><button class="btn btn-secondary w-100" type="submit">Search</button></div>
+    <div class="col-md-2"><a class="btn btn-outline-secondary w-100" href="{{ url_for('dashboard_admin') }}">Clear</a></div>
+  </form>
+</div>
+
+<!-- Patients list -->
+<div class="card p-3 mb-4">
+  <h5>All Patients</h5>
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead class="table-dark">
+        <tr><th>UHID</th><th>Name</th><th>Age</th><th>Gender</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+      {% for p in patients %}
+        <tr>
+          <td>{{ p.uhid }}</td>
+          <td>{{ p.name }}</td>
+          <td>{{ p.age }}</td>
+          <td>{{ p.gender }}</td>
+          <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('patient_history', patient_id=p.id) }}">View History</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Requests history (read-only) -->
+<div class="card p-3">
+  <h5>Request History</h5>
+  <div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>ID</th>
+          <th>Patient</th>
+          <th>Department</th>
+          <th>Test</th>
+          <th>Requested At</th>
+          <th>Received</th>
+          <th>Reported</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in requests %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td>{{ r.patient_name }}</td>
+          <td>{{ r.department }}</td>
+          <td>{{ r.test_name }}</td>
+          <td>{{ r.requested_at }}</td>
+          <td>{{ r.date_of_receiving }}</td>
+          <td>{{ r.date_of_reporting }}</td>
+          <td>{{ r.status }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
