@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Patient Report</h2>
+<p><b>UHID:</b> {{ patient.uhid }}</p>
+<p><b>Name:</b> {{ patient.name }}</p>
+<p><b>Age:</b> {{ patient.age }}</p>
+<p><b>Gender:</b> {{ patient.gender }}</p>
+
+<h3>Lab Requests</h3>
+{% for req in requests %}
+  <div class="card">
+    <p><b>Test:</b> {{ req.test_name }}</p>
+    <p><b>Sample:</b> {{ req.sample_type }}</p>
+    <p><b>Status:</b> {{ req.status }}</p>
+    {% if req.status == "Completed" %}
+      <p><b>Result:</b> {{ req.result }}</p>
+      <p><b>Notes:</b> {{ req.notes }}</p>
+    {% endif %}
+  </div>
+{% else %}
+  <p>No lab reports yet.</p>
+{% endfor %}
+{% endblock %}

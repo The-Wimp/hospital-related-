@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="heading">Add New Patient</h2>
+<form method="post" class="card p-3">
+  <label>UHID</label>
+  <input class="form-control my-1" type="text" name="uhid" required>
+  <label>Name</label>
+  <input class="form-control my-1" type="text" name="name" required>
+  <label>Age</label>
+  <input class="form-control my-1" type="number" name="age" required>
+  <label>Gender</label>
+  <input class="form-control my-1" type="text" name="gender" required>
+  <button class="btn btn-primary mt-2" type="submit">Add Patient</button>
+</form>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="heading">{{ lab_title }} Technician Dashboard</h2>
+
+<h4 class="mt-3">Pending Requests</h4>
+{% if pending %}
+  {% for req in pending %}
+  <div class="card p-3 mb-3">
+    <div class="row">
+      <div class="col-md-8">
+        <h6 class="mb-1">Patient: {{ req.patient.uhid }} — {{ req.patient.name }} ({{ req.patient.gender }}, {{ req.patient.age }})</h6>
+        <div>Test: <strong>{{ req.test_name }}</strong> | Sample: {{ req.sample_type or 'N/A' }}</div>
+        <div>Requested At: {{ req.requested_at.strftime("%Y-%m-%d %H:%M") if req.requested_at else '-' }}</div>
+      </div>
+    </div>
+    <hr>
+
+    <form method="post">
+      <input type="hidden" name="req_id" value="{{ req.id }}">
+
+      <!-- Common: Date pickers -->
+      <div class="row g-2 mb-2">
+        <div class="col-md-3">
+          <label class="form-label">Date of Receiving</label>
+          <input class="form-control" type="date" name="date_of_receiving" value="{{ req.date_of_receiving or '' }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Date of Reporting</label>
+          <input class="form-control" type="date" name="date_of_reporting" value="{{ req.date_of_reporting or '' }}">
+        </div>
+      </div>
+
+      {% if lab == 'microbiology' %}
+        <!-- MICRO: free text fields (tail not shown here) -->
+        <div class="mb-2">
+          <label class="form-label">Findings</label>
+          <textarea class="form-control" name="findings" rows="3">{{ req.findings or '' }}</textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Abnormal / Significant Findings</label>
+          <textarea class="form-control" name="abnormal_findings" rows="3">{{ req.abnormal_findings or '' }}</textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Impression</label>
+          <textarea class="form-control" name="impression" rows="3">{{ req.impression or '' }}</textarea>
+        </div>
+      {% elif lab == 'biochemistry' %}
+        <!-- BIOCHEM: show section with all parameters; highlight requested param -->
+        {% set section = None %}
+        {% for sec, params in biochem_sections.items() %}
+          {% if req.test_name in params %}
+            {% set section = sec %}
+          {% endif %}
+        {% endfor %}
+        <h6 class="mb-2">{{ section or 'Biochemistry' }}</h6>
+
+        {% if section %}
+          <div class="row g-2">
+            {% for p in biochem_sections[section] %}
+              <div class="col-md-4">
+                <label class="form-label">
+                  {{ p }}
+                  {% if p == req.test_name %}
+                    <span class="badge-req ms-1">Requested</span>
+                  {% endif %}
+                </label>
+                <div class="input-group">
+                  <input class="form-control" type="text" name="bio__{{ p }}" placeholder="Enter value (unit)">
+                  <span class="input-group-text label-unit">(unit)</span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <!-- Fallback if test not mapped: simple single field -->
+          <div class="mb-2">
+            <label class="form-label">{{ req.test_name }} <span class="badge-req">Requested</span></label>
+            <div class="input-group">
+              <input class="form-control" type="text" name="bio__{{ req.test_name }}" placeholder="Enter value (unit)">
+              <span class="input-group-text label-unit">(unit)</span>
+            </div>
+          </div>
+        {% endif %}
+
+      {% elif lab == 'pathology' %}
+        <!-- PATHOLOGY: reporting text fields, no impression -->
+        <div class="mb-2">
+          <label class="form-label">Name of surgery</label>
+          <textarea class="form-control" name="path__Name of surgery" rows="2"></textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Nature of specimen</label>
+          <textarea class="form-control" name="path__Nature of specimen" rows="2"></textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Intraoperative findings</label>
+          <textarea class="form-control" name="path__Intraoperative findings" rows="3"></textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Gross findings</label>
+          <textarea class="form-control" name="path__Gross findings" rows="3"></textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Microscopic examination</label>
+          <textarea class="form-control" name="path__Microscopic examination" rows="3"></textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Signature of the reporting doctor</label>
+          <input class="form-control" type="text" name="path__Signature of the reporting doctor" placeholder="Type name">
+        </div>
+      {% endif %}
+
+      <button class="btn btn-success mt-2" type="submit">Submit Report</button>
+    </form>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="alert alert-info">No pending requests.</div>
+{% endif %}
+
+<hr class="my-4">
+<h4>Completed Requests</h4>
+{% if completed %}
+  {% for req in completed %}
+  <div class="card p-3 mb-3">
+    <div><strong>{{ req.patient.uhid }} — {{ req.patient.name }}</strong> | {{ req.test_name }} ({{ lab_title }})</div>
+    <div>Requested: {{ req.requested_at.strftime("%Y-%m-%d %H:%M") if req.requested_at else '-' }}</div>
+    <div>Received: {{ req.date_of_receiving or '-' }} | Reported: {{ req.date_of_reporting or '-' }}</div>
+
+    {% if lab == 'microbiology' %}
+      <div class="mt-2"><strong>Findings:</strong><br>{{ (req.findings or '—')|replace('\n','<br>')|safe }}</div>
+      <div class="mt-2"><strong>Abnormal / Significant Findings:</strong><br>{{ (req.abnormal_findings or '—')|replace('\n','<br>')|safe }}</div>
+      {# show impression plus tail if not present #}
+      {% set cur = req.impression or '' %}
+      {% if impression_tail not in cur %}
+        {% if cur %}{% set display = cur + '\n' + impression_tail %}{% else %}{% set display = impression_tail %}{% endif %}
+      {% else %}
+        {% set display = cur %}
+      {% endif %}
+      <div class="mt-2"><strong>Impression:</strong><br>{{ display|replace('\n','<br>')|safe }}</div>
+
+    {% elif lab == 'biochemistry' %}
+      {% if req.structured_report %}
+        {% set data = req.structured_report | json_loads %}
+        <div class="mt-2"><strong>{{ data.get('section','Biochemistry') }}</strong></div>
+        <ul class="mb-0">
+          {% for k,v in data.get('values',{}).items() %}
+            <li>{{ k }}: {{ v or '—' }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% elif lab == 'pathology' %}
+      {% if req.structured_report %}
+        {% set data = req.structured_report | json_loads %}
+        {% for k,v in data.get('values',{}).items() %}
+          <div class="mt-2"><strong>{{ k }}:</strong><br>{{ (v or '—')|replace('\n','<br>')|safe }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="alert alert-secondary">No completed requests yet.</div>
+{% endif %}
+{% endblock %}

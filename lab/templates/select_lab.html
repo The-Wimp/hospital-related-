@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="heading">Select Lab</h2>
+<div class="row g-3">
+  <div class="col-md-4">
+    <a class="btn btn-outline-primary w-100" href="{{ url_for('technician_lab_password', lab='biochemistry') }}">Biochemistry</a>
+  </div>
+  <div class="col-md-4">
+    <a class="btn btn-outline-primary w-100" href="{{ url_for('technician_lab_password', lab='microbiology') }}">Microbiology</a>
+  </div>
+  <div class="col-md-4">
+    <a class="btn btn-outline-primary w-100" href="{{ url_for('technician_lab_password', lab='pathology') }}">Pathology</a>
+  </div>
+</div>
+{% endblock %}

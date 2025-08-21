@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 class="heading">Patient History — {{ patient.uhid }} — {{ patient.name }}</h2>
+
+<!-- Date filter -->
+<div class="card p-3 mb-3">
+  <form class="row g-2" method="get">
+    <div class="col-md-3">
+      <label class="form-label">From</label>
+      <input class="form-control" type="date" name="start" value="{{ request.args.get('start','') }}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">To</label>
+      <input class="form-control" type="date" name="end" value="{{ request.args.get('end','') }}">
+    </div>
+    <div class="col-md-2 align-self-end">
+      <button class="btn btn-secondary w-100" type="submit">Filter</button>
+    </div>
+    <div class="col-md-2 align-self-end">
+      <a class="btn btn-outline-secondary w-100" href="{{ url_for('patient_history', patient_id=patient.id) }}">Clear</a>
+    </div>
+  </form>
+</div>
+
+{% if requests %}
+  {% for r in requests %}
+  <div class="card p-3 mb-3">
+    <div class="d-flex justify-content-between">
+      <div>
+        <div><strong>{{ r.lab|capitalize }}</strong> — {{ r.test_name }}</div>
+        <div class="small text-muted">
+          Requested: {{ r.requested_at.strftime("%Y-%m-%d %H:%M") if r.requested_at else '-' }}
+          &nbsp;|&nbsp; Received: {{ r.date_of_receiving or '-' }}
+          &nbsp;|&nbsp; Reported: {{ r.date_of_reporting or '-' }}
+        </div>
+      </div>
+      {% if role == 'doctor' %}
+        <span class="badge {{ 'bg-warning' if r.status=='Pending' else 'bg-success' }}">{{ r.status }}</span>
+      {% endif %}
+    </div>
+    <hr>
+
+    {% if r.lab == 'microbiology' %}
+      <div class="mb-2"><strong>Findings:</strong><br>{{ (r.findings or '—')|replace('\n','<br>')|safe }}</div>
+      <div class="mb-2"><strong>Abnormal / Significant Findings:</strong><br>{{ (r.abnormal_findings or '—')|replace('\n','<br>')|safe }}</div>
+      <!-- Show the tail ONLY in report view -->
+      {% set tail = "Correlate with clinical diagnosis/clinician" %}
+      {% set imp = (r.impression or '') %}
+      {% if tail not in imp %}
+        {% if imp %}
+          {% set imp = imp + '\\n' + tail %}
+        {% else %}
+          {% set imp = tail %}
+        {% endif %}
+      {% endif %}
+      <div class="mb-2"><strong>Impression:</strong><br>{{ imp|replace('\n','<br>')|safe }}</div>
+
+    {% elif r.lab == 'biochemistry' %}
+      {% if r.structured_report %}
+        {% set data = r.structured_report | tojson | loads %}
+        <div class="mb-2"><strong>{{ data.get('section','Biochemistry') }}</strong></div>
+        <ul class="mb-0">
+          {% for k,v in data.get('values',{}).items() %}
+            <li>{{ k }}: {{ v or '—' }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <em>No values recorded.</em>
+      {% endif %}
+
+    {% elif r.lab == 'pathology' %}
+      {% if r.structured_report %}
+        {% set data = r.structured_report | tojson | loads %}
+        {% for k,v in data.get('values',{}).items() %}
+          <div class="mb-2"><strong>{{ k }}:</strong><br>{{ (v or '—')|replace('\n','<br>')|safe }}</div>
+        {% endfor %}
+      {% else %}
+        <em>No report content.</em>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="alert alert-info">No records for the selected range.</div>
+{% endif %}
+{% endblock %}
